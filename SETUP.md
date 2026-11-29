@@ -49,7 +49,7 @@ Done when it prints `Setup completed successfully.` Then close and reopen Termin
 ./mac-install-cli-tools.sh
 ```
 
-- Installs Git, GitHub CLI, nvm + Node.js LTS, Vercel CLI, psql, Neovim, tmux, Docker CLI, Claude Code and the rest of the CLI tools.
+- Installs Git, GitHub CLI, nvm + Node.js 24, Vercel CLI, psql, Neovim, tmux, Claude Code and the rest of the CLI tools.
 
 Done when it prints `Done! Installed tools:`. Reopen Terminal so `nvm` and `node` are on the PATH.
 
