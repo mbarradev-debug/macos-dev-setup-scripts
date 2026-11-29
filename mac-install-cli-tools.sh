@@ -67,9 +67,9 @@ fi
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
 if ! command -v node &> /dev/null; then
-  echo "Installing Node.js LTS with nvm..."
-  nvm install --lts
-  nvm alias default lts/*
+  echo "Installing Node.js 24 with nvm..."
+  nvm install 24
+  nvm alias default 24
 else
   echo "Node.js is already installed ($(node --version))."
 fi
@@ -228,16 +228,11 @@ else
 fi
 
 # ----------------------------------------------------------
-# 12. Docker CLI + Watchman
+# 12. Watchman
+#     Docker is not installed here: Docker Desktop (cask "docker" in
+#     mac-install-gui-apps.sh) provides docker and docker compose.
+#     Installing the "docker" formula here would block that cask.
 # ----------------------------------------------------------
-if ! command -v docker &> /dev/null; then
-  echo "Installing Docker CLI..."
-  brew install docker
-  echo "Note: only the Docker CLI was installed. You need a daemon (Docker Desktop, colima, etc.) to run containers."
-else
-  echo "Docker CLI is already installed."
-fi
-
 if ! command -v watchman &> /dev/null; then
   echo "Installing Watchman..."
   brew install watchman
@@ -294,7 +289,7 @@ echo "Done! Installed tools:"
 echo "   - Homebrew"
 echo "   - Git"
 echo "   - GitHub CLI (gh)"
-echo "   - nvm + Node.js LTS"
+echo "   - nvm + Node.js 24"
 echo "   - Vercel CLI"
 echo "   - psql (PostgreSQL client)"
 echo "   - Neovim (+ minimal config at ~/.config/nvim)"
@@ -302,7 +297,7 @@ echo "   - tree"
 echo "   - tmux (+ minimal config at ~/.tmux.conf, prefix Ctrl-a)"
 echo "   - ripgrep, fzf, bat, eza"
 echo "   - jq, htop, direnv"
-echo "   - Docker CLI, Watchman"
+echo "   - Watchman"
 echo "   - uv, xcodegen, glslang"
 echo "   - exiftool, imagemagick, mpv, whisper.cpp"
 echo "   - macmon, mactop"
