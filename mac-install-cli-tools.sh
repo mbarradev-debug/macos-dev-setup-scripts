@@ -13,11 +13,31 @@ echo "Starting installation of essential tools..."
 echo ""
 
 # ----------------------------------------------------------
+# 0. sudo: ask for the password once and keep it active
+#    A background loop refreshes the sudo timestamp until the
+#    script ends; the EXIT trap stops it (also on error or Ctrl-C).
+#    The loop also stops by itself if this script is gone.
+# ----------------------------------------------------------
+echo "Requesting your administrator password (only once)..."
+sudo -v
+while true; do
+  sudo -n true
+  sleep 50
+  kill -0 "$$" 2> /dev/null || exit
+done 2> /dev/null &
+SUDO_KEEPALIVE_PID=$!
+trap 'kill "$SUDO_KEEPALIVE_PID" 2> /dev/null' EXIT
+echo ""
+
+# ----------------------------------------------------------
 # 1. Homebrew (base package manager for everything else)
+#    NONINTERACTIVE=1: official installer option, skips the
+#    "Press RETURN to continue" prompt and uses the sudo session
+#    opened above (sudo -n) instead of asking for the password.
 # ----------------------------------------------------------
 if ! command -v brew &> /dev/null; then
   echo "Homebrew not found. Installing..."
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
   # Add Homebrew to PATH (Apple Silicon)
   if [[ $(uname -m) == "arm64" ]]; then
@@ -181,6 +201,7 @@ fi
 if ! command -v fzf &> /dev/null; then
   echo "Installing fzf..."
   brew install fzf
+  # These three flags answer all of fzf's install questions, so it never prompts
   "$(brew --prefix)/opt/fzf/install" --key-bindings --completion --no-update-rc
 else
   echo "fzf is already installed."
