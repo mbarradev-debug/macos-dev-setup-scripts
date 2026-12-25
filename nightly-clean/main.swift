@@ -611,26 +611,41 @@ func cleanSystem(_ installed: Installed) {
     }
     sweep("Library/Caches/claude-cli-nodejs", app: "tool:claude")
 
-    if hasFullDiskAccess() {
+    switch fullDiskAccess() {
+    case .granted:
         sweep(".Trash", zone: .trash)
         cleanDownloads()
-    } else {
-        fail("no Full Disk Access: the Trash and Downloads were skipped. Turn on \"Mac Nightly Clean\" in "
-            + "System Settings > Privacy & Security > Full Disk Access")
+    case .missing:
+        skip("~/.Trash: skipped (optional permission)")
+        skip("~/Downloads: skipped (optional permission)")
+    case .failed(let reason):
+        fail("the Trash and Downloads were skipped: \(reason)")
     }
     cleanDocker()
     cleanOrphans(installed)
 }
 
+enum DiskAccess { case granted, missing, failed(String) }
+
 /// Only looks at folders that macOS denies silently. Opening ~/Downloads without permission
 /// would show a dialog instead, and the nightly job would hang waiting for a click.
-func hasFullDiskAccess() -> Bool {
-    [".Trash", "Library/Safari"].allSatisfy { folder in
+/// EPERM is how macOS reports the missing permission; anything else is a real error.
+func fullDiskAccess() -> DiskAccess {
+    #if TESTING
+    if testEnv["NC_TEST_NO_ACCESS"] != nil { return .missing }
+    #endif
+    for folder in [".Trash", "Library/Safari"] {
         let fd = openFolder(home, folder)
-        guard fd >= 0 else { return errno == ENOENT }
-        defer { close(fd) }
-        return list(fd) != nil
+        var code = fd < 0 ? errno : 0
+        if fd >= 0 {
+            errno = 0
+            if list(fd) == nil { code = errno == 0 ? EIO : errno }
+            close(fd)
+        }
+        if code == EPERM { return .missing }
+        if code != 0 && code != ENOENT { return .failed("~/\(folder): \(String(cString: strerror(code)))") }
     }
+    return .granted
 }
 
 func cleanDownloads() {
@@ -753,7 +768,8 @@ func cleanOrphans(_ installed: Installed) {
 
 setlinebuf(stdout)
 if mode == "--check-access" {
-    let ok = hasFullDiskAccess()
+    var ok = false
+    if case .granted = fullDiskAccess() { ok = true }
     let readable = ok ? list(openFolder(home, "Downloads")) != nil : false
     print("Trash: \(ok ? "ok" : "denied")   Downloads: \(readable ? "ok" : ok ? "denied" : "not tried")")
     print("FULL_DISK_ACCESS=\(ok && readable ? "yes" : "no")")

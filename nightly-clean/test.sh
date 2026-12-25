@@ -204,10 +204,18 @@ G="$(guarded)"; run --run >/dev/null; [[ "$(guarded)" == "$G" ]] && ok "a second
 (cd "$T" && NC_TEST_HOME="$T/outside" ./clean --run >/dev/null 2>&1) && bad "ran outside the test home" || ok "the test build refuses other folders"
 
 
-echo "[8] Without Full Disk Access"
-mk Downloads/later.txt Library/Caches/Homebrew/again; chmod 000 "$H/.Trash"
-OUT="$(NC_TEST_CLOCK_OFFSET=7200 run --run)"; chmod 700 "$H/.Trash"
-has "$OUT" "no Full Disk Access"; kept "Downloads/later.txt"; gone "Library/Caches/Homebrew/again"
+echo "[8] Full Disk Access is optional"
+chflags -R nouchg "$H/Library/Caches"; chmod 755 "$H/Library/Logs/zoom.us"   # the two real errors from [3]
+mk Downloads/later.txt .Trash/later.txt Library/Caches/Homebrew/again
+export NC_TEST_CLOCK_OFFSET=7200
+OUT="$(NC_TEST_NO_ACCESS=1 run --run)"
+has "$OUT" "~/.Trash: skipped (optional permission)"; has "$OUT" "~/Downloads: skipped (optional permission)"; has "$OUT" "Errors: 0"
+kept Downloads/later.txt; kept .Trash/later.txt; gone Library/Caches/Homebrew/again
+chmod 000 "$H/Library/Logs/zoom.us"; OUT="$(NC_TEST_NO_ACCESS=1 run --run)"; chmod 755 "$H/Library/Logs/zoom.us"
+has "$OUT" "zoom.us: Permission denied"; has "$OUT" "Errors: 1"
+chmod 000 "$H/.Trash"; OUT="$(run --run)"; chmod 700 "$H/.Trash"
+has "$OUT" "the Trash and Downloads were skipped: ~/.Trash: Permission denied"; has "$OUT" "Errors: 1"; kept Downloads/later.txt
+OUT="$(run --run)"; gone Downloads/later.txt; gone .Trash/later.txt; has "$OUT" "Errors: 0"
 
 echo
 echo "Passed: $PASS  Failed: $FAIL"

@@ -5,8 +5,8 @@
 #   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/mbarradev-debug/macos-dev-setup-scripts/main/setup.sh)"
 #
 # Asks for the administrator password once, at the start. A failing step is
-# reported and the rest continues. The steps macOS only allows by hand come
-# together at the end. Safe to run again.
+# reported and the rest continues. The steps only you can do come together
+# at the end, and no permission screen is opened. Safe to run again.
 set -uo pipefail
 
 REPO_HTTPS="https://github.com/mbarradev-debug/macos-dev-setup-scripts.git"
@@ -96,12 +96,8 @@ github_ready() {
 
 # --- Manual steps, together at the end ----------------------------------------
 manual_steps() {
-  echo; echo "=== Last part: what macOS and GitHub only allow by hand ==="
-  if [[ -d /Applications/iTerm.app ]]; then
-    echo; echo "1) Permissions for iTerm2 (each screen opens by itself)"
-    ./mac-setup-iterm-permissions.sh
-  fi
-  echo; echo "2) SSH key on GitHub"
+  echo; echo "=== Last part: what only you can do ==="
+  echo; echo "1) SSH key on GitHub"
   if github_ready; then
     echo "[OK] GitHub already accepts your key."
   elif [[ -f "$SSH_KEY" ]]; then
@@ -110,10 +106,23 @@ manual_steps() {
     echo "[ACTION] The public key is on the clipboard: paste it in the page that just opened."
   fi
   if ! work_repos_ready; then
-    echo; echo "3) Work repos"
+    echo; echo "2) Work repos"
     echo "[ACTION] Add your work key and a github-work block to ~/.ssh/config (see SETUP.md),"
     echo "         then run setup.sh again: it clones them and skips everything else."
   fi
+}
+
+optional_permissions() {
+  cat <<'LIST'
+
+=== Optional permissions ===
+Nothing here is required. To turn one on: System Settings > Privacy & Security.
+  Mac Nightly Clean  Full Disk Access   also clean the Trash and Downloads every night
+  iTerm2             Full Disk Access   let commands read protected folders (Trash, Safari, Mail)
+  iTerm2             Accessibility      let commands control windows and the keyboard
+  iTerm2             App Management     let commands update or delete installed apps
+  iTerm2             Developer Tools    run your own unsigned programs without extra checks
+LIST
 }
 
 # --- Run ----------------------------------------------------------------------
@@ -140,6 +149,7 @@ main() {
   if [[ -d /Applications/iTerm.app ]]; then step "Touch ID for sudo" ./mac-setup-iterm-permissions.sh --auto; fi
 
   manual_steps
+  optional_permissions
 
   echo; echo "=== Summary ==="
   local name

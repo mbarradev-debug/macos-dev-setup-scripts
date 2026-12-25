@@ -65,6 +65,8 @@ Done when it prints `GUI apps installation completed.`
 
 ## Step 4: iTerm2 permissions (`mac-setup-iterm-permissions.sh`)
 
+The permission switches are [optional](README.md#optional-permissions). `setup.sh` runs only the automatic part (`--auto`: Touch ID for `sudo` and the Developer Tools pane) and opens no screens. Run it by hand as below only if you want the guided switches.
+
 Run it from any terminal (Terminal or iTerm2). The permissions are granted to iTerm2 either way, because in each panel you turn on iTerm, not the terminal running the script:
 
 ```bash

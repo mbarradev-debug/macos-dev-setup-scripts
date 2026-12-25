@@ -10,9 +10,23 @@ One command clones this repo into `~/Documents/scripts`, installs everything and
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/mbarradev-debug/macos-dev-setup-scripts/main/setup.sh)"
 ```
 
-It asks for your administrator password once, at the start, and no yes/no questions. If macOS asks whether the terminal may access Documents, allow it. The steps macOS or GitHub only allow by hand (privacy switches, adding the SSH key) come together at the end, with each screen opened for you. It is safe to run again: finished steps are skipped.
+It asks for your administrator password once, at the start, and no yes/no questions. If macOS asks whether the terminal may access Documents, allow it. It never opens a permission screen: at the end it only lists the [optional permissions](#optional-permissions). If your SSH key is not on GitHub yet, it copies the key and opens the page to add it. It is safe to run again: finished steps are skipped.
 
 It does not restore personal data. Back up ROMs, saves, controller settings and documents before formatting.
+
+### Optional permissions
+
+Everything works without them. Turn them on in System Settings > Privacy & Security only if you want what they add.
+
+| App | Permission | What it adds |
+| --- | --- | --- |
+| Mac Nightly Clean | Full Disk Access | Also cleans the Trash and Downloads every night |
+| iTerm2 | Full Disk Access | Commands can read protected folders (Trash, Safari, Mail) |
+| iTerm2 | Accessibility | Commands can control windows and the keyboard |
+| iTerm2 | App Management | Commands can update or delete installed apps |
+| iTerm2 | Developer Tools | Your own unsigned programs run without extra checks |
+
+For guided steps, run `./mac-setup-iterm-permissions.sh` (iTerm2) or `nightly-clean/install.sh --guide` (Mac Nightly Clean).
 
 ## Scripts
 
@@ -23,7 +37,7 @@ It does not restore personal data. Back up ROMs, saves, controller settings and 
 | `mac-install-cli-tools.sh` | Installs essential CLI tools: Homebrew, Git, GitHub CLI, nvm + Node.js 24, Vercel CLI, PostgreSQL client (`psql`), Neovim, tree, tmux, ripgrep, fzf, bat, eza, jq, htop, direnv, Watchman, uv, xcodegen, glslang, exiftool, imagemagick, mpv, whisper.cpp, macmon, mactop, NestJS CLI, and Claude Code. Also drops minimal config files for Neovim (`~/.config/nvim/init.lua`) and tmux (`~/.tmux.conf`). |
 | `mac-setup-lazyvim.sh` | Clones [`lazyvim-config`](https://github.com/mbarradev-debug/lazyvim-config) into `~/.config/nvim` over HTTPS (push stays on SSH), installs the `tree-sitter` CLI, and runs its `install.sh` (Neovim, pinned plugin versions, `snacks_picker`/`snacks_explorer` extras, and the `LazyVim-Atajos.md` keybindings cheat sheet symlinked into `$HOME`). Idempotent; backs up any pre-existing `~/.config/nvim` that isn't already that repo. |
 | `mac-install-gui-apps.sh` | Installs GUI applications via Homebrew Cask: editors/IDEs, database/API tools, browsers, communication apps, multimedia/gaming, and utilities. |
-| `mac-setup-iterm-permissions.sh` | Gets iTerm2 ready with the privacy permissions a dev terminal needs. Automates what macOS allows (Touch ID for `sudo` via `/etc/pam.d/sudo_local` plus `pam-reattach` for tmux, and the Developer Tools pane via `spctl developer-mode enable-terminal`), then opens Accessibility, App Management, Developer Tools and Full Disk Access one at a time and waits for you to turn iTerm on. Ends with a read-only verification summary; `--check` only verifies and `--auto` does only the automatic part. Never edits the TCC database or touches SIP. Runs from any terminal; run `--check` from iTerm2. |
+| `mac-setup-iterm-permissions.sh` | Gets iTerm2 ready with the privacy permissions a dev terminal needs. Automates what macOS allows (Touch ID for `sudo` via `/etc/pam.d/sudo_local` plus `pam-reattach` for tmux, and the Developer Tools pane via `spctl developer-mode enable-terminal`), then opens Accessibility, App Management, Developer Tools and Full Disk Access one at a time and waits for you to turn iTerm on. Ends with a read-only verification summary; `--check` only verifies and `--auto`, which is what `setup.sh` uses, does only the automatic part. Never edits the TCC database or touches SIP. Runs from any terminal; run `--check` from iTerm2. |
 | `mac-setup-ssh-github.sh` | Generates a personal SSH key and configures `~/.ssh/config` for GitHub. |
 | `mac-clone-repos.sh` | Clones a predefined set of work repositories into local folders. Requires a `github-work` host alias (with your work key) in `~/.ssh/config`; skips repos already cloned and exits non-zero if any clone fails. |
 | `nightly-clean/` | Mac Nightly Clean: the daily cleanup of macOS and the Macade app. See [below](#nightly-cleanup). |
@@ -62,9 +76,9 @@ nightly-clean/test.sh                        # tests with fake files in a tempor
 
 ### Optional: Trash and Downloads
 
-No permission is needed: without Full Disk Access, the cleanup skips Trash and Downloads and cleans everything else. Setup never opens Settings for it or asks you to turn it on. The log then shows a `no Full Disk Access` line, counted under `Errors`; it is expected, and the job still finishes normally.
+No permission is needed: without Full Disk Access, the cleanup skips Trash and Downloads and cleans everything else. The log shows both as `skipped (optional permission)`, which is not counted as an error.
 
-To clean them too, run `nightly-clean/install.sh --guide` and turn on **Mac Nightly Clean**.
+To clean them too, run `nightly-clean/install.sh --guide` and turn on **Mac Nightly Clean**. They are included from the next run, with nothing else to change.
 
 ### Why it is an app and not a script
 
