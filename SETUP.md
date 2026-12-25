@@ -14,7 +14,7 @@ On a freshly installed Mac, run the single command in the [README](README.md#ins
 | 5 | `mac-setup-lazyvim.sh` | iTerm2 | Step 2 (Neovim, Node) | No |
 | 6 | `mac-setup-ssh-github.sh` | iTerm2 | Step 2 (Git) | No, but add the key to GitHub |
 | 7 | `mac-clone-repos.sh` | iTerm2 | Step 6 + work SSH key | No |
-| 8 | `nightly-clean/install.sh` | Any terminal | Step 1 (Command Line Tools) | No, but turn on Full Disk Access |
+| 8 | `nightly-clean/install.sh` | Any terminal | Step 1 (Command Line Tools) | No |
 | 9 | `mac-clean-zsh-history.sh --instalar-zshrc` | iTerm2 | Step 1 (zsh config) | Reopen terminals |
 
 Step 4 can run from any terminal; only its final `--check` must run in iTerm2. From step 5 on, work in iTerm2: it is the terminal that ends up with the right permissions.
@@ -143,13 +143,12 @@ Host github-work
 
 ```bash
 nightly-clean/install.sh
-nightly-clean/install.sh --guide
 ```
 
 - Builds and installs Mac Nightly Clean in `~/Applications` and schedules it every day at 00:00.
-- `--guide` opens the Full Disk Access screen: turn on **Mac Nightly Clean**.
+- It needs no permission. Trash and Downloads are skipped unless you choose to turn on Full Disk Access with `nightly-clean/install.sh --guide`.
 
-Done when `nightly-clean/install.sh --check-access` prints `FULL_DISK_ACCESS=yes`. Details are in the [README](README.md#nightly-cleanup).
+Done when it prints that the job is scheduled. Details are in the [README](README.md#nightly-cleanup).
 
 ## Step 9: Shell history (`mac-clean-zsh-history.sh`)
 

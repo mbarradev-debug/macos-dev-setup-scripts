@@ -97,15 +97,11 @@ github_ready() {
 # --- Manual steps, together at the end ----------------------------------------
 manual_steps() {
   echo; echo "=== Last part: what macOS and GitHub only allow by hand ==="
-  if [[ -x "$HOME/Applications/Mac Nightly Clean.app/Contents/MacOS/mac-nightly-clean" ]]; then
-    echo; echo "1) Permission for the nightly cleanup"
-    nightly-clean/install.sh --guide
-  fi
   if [[ -d /Applications/iTerm.app ]]; then
-    echo; echo "2) Permissions for iTerm2 (each screen opens by itself)"
+    echo; echo "1) Permissions for iTerm2 (each screen opens by itself)"
     ./mac-setup-iterm-permissions.sh
   fi
-  echo; echo "3) SSH key on GitHub"
+  echo; echo "2) SSH key on GitHub"
   if github_ready; then
     echo "[OK] GitHub already accepts your key."
   elif [[ -f "$SSH_KEY" ]]; then
@@ -114,7 +110,7 @@ manual_steps() {
     echo "[ACTION] The public key is on the clipboard: paste it in the page that just opened."
   fi
   if ! work_repos_ready; then
-    echo; echo "4) Work repos"
+    echo; echo "3) Work repos"
     echo "[ACTION] Add your work key and a github-work block to ~/.ssh/config (see SETUP.md),"
     echo "         then run setup.sh again: it clones them and skips everything else."
   fi

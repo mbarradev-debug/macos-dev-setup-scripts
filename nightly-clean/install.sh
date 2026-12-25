@@ -9,7 +9,7 @@ usage() {
   echo "  --no-schedule      Build if needed and install, without scheduling"
   echo "  --check-access     Ask launchd to check Full Disk Access (deletes nothing)"
   echo "  --launchd-dry-run  Run a dry run from launchd (deletes nothing)"
-  echo "  --guide            Open the Full Disk Access screen if the permission is missing"
+  echo "  --guide            Optional: open the Full Disk Access screen, to also clean Trash and Downloads"
 }
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -49,7 +49,7 @@ install_app() {
   rm -rf "$APP"
   mv "$new" "$APP"
   echo "[+] Installed at $APP"
-  [[ -z "$built" ]] || echo "[!] The program changed: macOS will ask for Full Disk Access again."
+  [[ -z "$built" ]] || echo "[i] The program changed: if you had given it Full Disk Access (optional), turn it on again."
 }
 
 schedule() {

@@ -43,7 +43,7 @@ Mac Nightly Clean runs every day at 00:00 from `launchd`. If the Mac is asleep, 
 | Caches of a fixed list of apps, Homebrew, npm and pnpm | The app is closed |
 | Logs of a fixed list of apps, crash reports | Not in use |
 | Temporary files | Older than 3 days |
-| Trash and Downloads | Keeps open files, downloads in progress, anything from the last 10 minutes, and folders with repos, `node_modules`, `.env`, ROMs, BIOS or saves (Downloads only) |
+| Trash and Downloads (optional, off by default) | Needs [Full Disk Access](#optional-trash-and-downloads). Keeps open files, downloads in progress, anything from the last 10 minutes, and folders with repos, `node_modules`, `.env`, ROMs, BIOS or saves (Downloads only) |
 | Claude Code session history | Claude Code is closed; settings, skills and `memory/` are kept |
 | Docker stopped containers and build cache | Older than 7 days, and only if Docker is running |
 | Docker images | Dangling only; named images and volumes are never touched |
@@ -53,18 +53,24 @@ ROMs, BIOS, saves, controller mappings, emulator settings, sessions, personal fo
 
 ```bash
 nightly-clean/install.sh                     # build if needed, install and schedule
-nightly-clean/install.sh --guide             # open the Full Disk Access screen if it is missing
-nightly-clean/install.sh --check-access      # check the permission from launchd
+nightly-clean/install.sh --guide             # optional: open the Full Disk Access screen
+nightly-clean/install.sh --check-access      # optional: check that permission from launchd
 nightly-clean/install.sh --launchd-dry-run   # dry run from launchd, deletes nothing
 nightly-clean/test.sh                        # tests with fake files in a temporary folder
 ~/Applications/Mac\ Nightly\ Clean.app/Contents/MacOS/mac-nightly-clean --dry-run --verbose
 ```
 
+### Optional: Trash and Downloads
+
+No permission is needed: without Full Disk Access, the cleanup skips Trash and Downloads and cleans everything else. Setup never opens Settings for it or asks you to turn it on. The log then shows a `no Full Disk Access` line, counted under `Errors`; it is expected, and the job still finishes normally.
+
+To clean them too, run `nightly-clean/install.sh --guide` and turn on **Mac Nightly Clean**.
+
 ### Why it is an app and not a script
 
-`launchd` jobs do not inherit the terminal's Full Disk Access, and granting it to `/bin/bash` would give it to every script. Instead, all the logic is compiled into one signed app in `~/Applications`, and only that app gets the permission. It never runs files from this repo. If anything modifies the app, its signature no longer matches and macOS drops the permission.
+`launchd` jobs do not inherit the terminal's Full Disk Access, and granting it to `/bin/bash` would give it to every script. Instead, all the logic is compiled into one signed app in `~/Applications`, and only that app can get the permission, if you choose to give it. It never runs files from this repo. If anything modifies the app, its signature no longer matches and macOS drops the permission.
 
-The installer rebuilds it only when its source changes. After a rebuild, turn the switch on again. Without the permission, Trash and Downloads are skipped and the rest is still cleaned.
+The installer rebuilds it only when its source changes. If you use the optional permission, turn it on again after a rebuild.
 
 The log is `~/Library/Logs/mac-nightly-clean.log`. To stop the job: `launchctl bootout gui/$(id -u)/com.mbarra.mac-nightly-clean`.
 
