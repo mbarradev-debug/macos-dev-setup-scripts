@@ -1,6 +1,6 @@
 # Fresh Mac Setup Guide
 
-Step-by-step order for running the scripts in this repo on a freshly installed macOS (Apple Silicon). Each step lists what it needs, what it does and how to know it worked. Every script is safe to run again: if a step fails halfway, fix the cause and rerun the same script.
+On a freshly installed Mac, run the single command in the [README](README.md#install-on-a-freshly-formatted-mac): `setup.sh` does all of this for you. This guide explains each step, in case you want to run or repeat one by hand. Each step lists what it needs, what it does and how to know it worked. Every script is safe to run again: if a step fails halfway, fix the cause and rerun the same script.
 
 ## Overview
 
@@ -14,7 +14,7 @@ Step-by-step order for running the scripts in this repo on a freshly installed m
 | 5 | `mac-setup-lazyvim.sh` | iTerm2 | Step 2 (Neovim, Node) | No |
 | 6 | `mac-setup-ssh-github.sh` | iTerm2 | Step 2 (Git) | No, but add the key to GitHub |
 | 7 | `mac-clone-repos.sh` | iTerm2 | Step 6 + work SSH key | No |
-| 8 | `mac-clean.sh` + `launchd` | iTerm2 | Step 4 (Full Disk Access) | No |
+| 8 | `nightly-clean/install.sh` | Any terminal | Step 1 (Command Line Tools) | No |
 | 9 | `mac-clean-zsh-history.sh --instalar-zshrc` | iTerm2 | Step 1 (zsh config) | Reopen terminals |
 
 Step 4 can run from any terminal; only its final `--check` must run in iTerm2. From step 5 on, work in iTerm2: it is the terminal that ends up with the right permissions.
@@ -24,8 +24,8 @@ Step 4 can run from any terminal; only its final `--check` must run in iTerm2. F
 A fresh Mac has no Git yet. The first time you type `git`, macOS offers to install the Xcode Command Line Tools; accept and wait for it to finish.
 
 ```bash
-git clone https://github.com/mbarradev-debug/macos-dev-setup-scripts.git ~/scripts
-cd ~/scripts
+git clone https://github.com/mbarradev-debug/macos-dev-setup-scripts.git ~/Documents/scripts
+cd ~/Documents/scripts
 chmod +x *.sh
 ```
 
@@ -65,10 +65,12 @@ Done when it prints `GUI apps installation completed.`
 
 ## Step 4: iTerm2 permissions (`mac-setup-iterm-permissions.sh`)
 
+The permission switches are [optional](README.md#optional-permissions). `setup.sh` runs only the automatic part (`--auto`: Touch ID for `sudo` and the Developer Tools pane) and opens no screens. Run it by hand as below only if you want the guided switches.
+
 Run it from any terminal (Terminal or iTerm2). The permissions are granted to iTerm2 either way, because in each panel you turn on iTerm, not the terminal running the script:
 
 ```bash
-cd ~/scripts
+cd ~/Documents/scripts
 ./mac-setup-iterm-permissions.sh
 ```
 
@@ -118,7 +120,7 @@ ssh -T git@github.com
 Optional: point this repo's remote back to SSH so you can push:
 
 ```bash
-git -C ~/scripts remote set-url origin git@github.com:mbarradev-debug/macos-dev-setup-scripts.git
+git -C ~/Documents/scripts remote set-url origin git@github.com:mbarradev-debug/macos-dev-setup-scripts.git
 ```
 
 ## Step 7: Work repos (`mac-clone-repos.sh`)
@@ -139,17 +141,16 @@ Host github-work
 
 - Clones the work repositories, skipping any that already exist. If the `github-work` alias is missing it stops and tells you what to add.
 
-## Step 8: Nightly cleanup (`mac-clean.sh`)
-
-Needs Full Disk Access for iTerm2 (step 4) to clean the Safari cache and the Trash. Try it first without deleting anything, then schedule it:
+## Step 8: Nightly cleanup (`nightly-clean/install.sh`)
 
 ```bash
-./mac-clean.sh --dry-run
-cp ~/scripts/launchd/com.mbarra.limpieza-nocturna.plist ~/Library/LaunchAgents/
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.mbarra.limpieza-nocturna.plist
+nightly-clean/install.sh
 ```
 
-Scheduled runs use `/bin/bash`, so also add `/bin/bash` to Full Disk Access if you want those runs to clean the Safari cache and the Trash. Full details are in the [README](README.md#nightly-cleanup-mac-cleansh).
+- Builds and installs Mac Nightly Clean in `~/Applications` and schedules it every day at 00:00.
+- It needs no permission. Trash and Downloads are skipped unless you choose to turn on Full Disk Access with `nightly-clean/install.sh --guide`.
+
+Done when it prints that the job is scheduled. Details are in the [README](README.md#nightly-cleanup).
 
 ## Step 9: Shell history (`mac-clean-zsh-history.sh`)
 

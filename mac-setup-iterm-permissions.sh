@@ -13,14 +13,16 @@ echo "  - Final verification summary"
 echo "==========================================="
 
 usage() {
-  echo "Usage: $(basename "$0") [--check]"
+  echo "Usage: $(basename "$0") [--auto | --check]"
   echo "  (no option)  Automate what can be automated and guide the manual grants"
+  echo "  --auto       Only do the automatic part (no panels, no pauses)"
   echo "  --check      Only verify and print the summary (changes nothing)"
 }
 
 MODE="setup"
 case "${1:-}" in
   "")        ;;
+  --auto)    MODE="auto" ;;
   --check)   MODE="check" ;;
   -h|--help) usage; exit 0 ;;
   *)         usage; exit 1 ;;
@@ -251,9 +253,10 @@ print_summary() {
 # --------------------------------------------------
 # Run
 # --------------------------------------------------
-if [[ "${MODE}" == "setup" ]]; then
+if [[ "${MODE}" != "check" ]]; then
   setup_touch_id_sudo
   setup_developer_tools_pane
-  guide_manual_grants
 fi
+[[ "${MODE}" == "auto" ]] && exit 0
+[[ "${MODE}" == "setup" ]] && guide_manual_grants
 print_summary
