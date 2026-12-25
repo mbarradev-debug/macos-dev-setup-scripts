@@ -25,7 +25,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 # Changes only when the sources change, so the permission survives re-runs.
 source_hash() {
-  cat "$HERE/NightlyClean.swift" "$HERE/Info.plist" | shasum -a 256 | cut -d' ' -f1
+  cat "$HERE/main.swift" "$HERE/Romsets.swift" "$HERE/Info.plist" | shasum -a 256 | cut -d' ' -f1
 }
 
 install_app() {
@@ -41,7 +41,7 @@ install_app() {
   mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources" "$HOME/Applications"
   cp "$HERE/Info.plist" "$new/Contents/Info.plist"
   echo "$hash" > "$new/Contents/Resources/source.sha256"
-  swiftc -swift-version 5 -O "$HERE/NightlyClean.swift" -o "$new/Contents/MacOS/mac-nightly-clean"
+  swiftc -swift-version 5 -O "$HERE/main.swift" "$HERE/Romsets.swift" -o "$new/Contents/MacOS/mac-nightly-clean"
   # The signature seals the app: if anything modifies it, macOS drops the permission.
   # The hardened runtime stops other programs from injecting code into it.
   codesign --force --options runtime --identifier "$LABEL" --sign - "$new"

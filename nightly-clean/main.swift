@@ -3,8 +3,8 @@
 //
 // All the cleanup logic lives in this one binary on purpose. It is the program
 // that holds Full Disk Access, so it never runs editable scripts or tools that
-// other programs could replace (brew, npm, docker). It only calls lsof, ps and
-// curl from macOS itself.
+// other programs could replace (brew, npm, docker). It only calls lsof, ps,
+// curl and bsdtar from macOS itself.
 //
 // Safety model:
 //   - Only locations listed explicitly below are cleaned.
@@ -74,6 +74,21 @@ let gameExtensions: Set<String> = [
     "gg", "pce", "chd", "cue", "gdi", "cdi", "a26", "a78", "lnx", "ngp", "ngc", "wsc", "rvz", "wbfs",
     "cso", "pbp", "neo", "srm", "sav", "state", "fs", "eep", "sra",
 ]
+/// Archives are deleted only when their content is clearly ordinary (see romReason).
+let archiveExtensions: Set<String> = ["zip", "7z", "rar"]
+/// Extensions that ROM chips do not use. Ambiguous ones (.bin, .rom, .key, .dat, .c, .1a...) are left out.
+let ordinaryExtensions: Set<String> = [
+    "txt", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv", "tsv", "rtf", "odt", "ods", "odp", "epub", "pages",
+    "numbers", "jpg", "jpeg", "png", "gif", "webp", "heic", "svg", "bmp", "tiff", "ico", "icns", "psd", "ai", "fig", "sketch",
+    "mp3", "m4a", "flac", "ogg", "mp4", "mov", "mkv", "avi", "webm", "srt", "vtt", "ttf", "otf", "woff", "woff2",
+    "html", "htm", "css", "scss", "sass", "less", "js", "jsx", "mjs", "cjs", "ts", "tsx", "vue", "svelte", "astro", "json",
+    "jsonc", "yml", "yaml", "toml", "xml", "ini", "conf", "lock", "md", "mdx", "sql", "prisma", "graphql", "py", "rb", "go",
+    "java", "kt", "swift", "cpp", "hpp", "rs", "php", "sh", "zsh", "bash", "bat", "ps1", "lua", "vim", "ipynb",
+    "gitignore", "gitattributes", "editorconfig", "prettierrc", "eslintrc", "npmrc", "nvmrc", "dockerignore",
+    "plist", "strings", "storyboard", "xib", "exe", "msi", "dll", "dmg", "pkg", "ds_store",
+]
+let ordinaryNames: Set<String> = ["license", "licence", "readme", "changelog", "authors", "contributing", "notice",
+                                  "makefile", "dockerfile", "procfile", "gemfile"]
 let gameFolders: Set<String> = ["roms", "rom", "bios", "savestates", "saves", "states"]
 let partialExtensions: Set<String> = ["crdownload", "download", "part", "partial", "opdownload", "aria2", "tmp"]
 
@@ -326,6 +341,36 @@ func isFolder(_ info: stat) -> Bool { info.st_mode & S_IFMT == S_IFDIR }
 func isLink(_ info: stat) -> Bool { info.st_mode & S_IFMT == S_IFLNK }
 func modified(_ info: stat) -> TimeInterval { TimeInterval(info.st_mtimespec.tv_sec) }
 
+// MARK: - Arcade ROMs inside archives
+
+let knownRomsets = Set(romsetNames.split(whereSeparator: \.isWhitespace).map(String.init))
+
+/// nil only when the archive is clearly not a ROM. Any doubt is a reason to keep it.
+func romReason(_ path: String) -> String? {
+    var name = fold(((path as NSString).lastPathComponent as NSString).deletingPathExtension)
+    // Browsers and Finder rename repeated downloads: "sf2 (1)", "sf2-2", "sf2 copy 3"
+    if let suffix = name.range(of: "( ?\\([0-9]+\\)|[ -][0-9]{1,2}| (copy|copia)( [0-9]+)?)$", options: .regularExpression) {
+        if knownRomsets.contains(name) { return "known MAME/FBNeo romset (\(name))" }
+        name.removeSubrange(suffix)
+    }
+    if knownRomsets.contains(name) { return "known MAME/FBNeo romset (\(name))" }
+
+    guard let listing = capture("/usr/bin/bsdtar", ["-tf", path]), lastExitStatus == 0 else {
+        return "possible ROM: the archive could not be read"
+    }
+    let entries = String(decoding: listing, as: UTF8.self).split(separator: "\n").map(String.init)
+        .filter { !$0.hasSuffix("/") && !$0.hasPrefix("__MACOSX/") }
+    guard !entries.isEmpty else { return "possible ROM: the archive is empty" }
+    for entry in entries {
+        let file = (entry.lowercased() as NSString).lastPathComponent
+        let ext = file.hasPrefix(".") && !file.dropFirst().contains(".") ? String(file.dropFirst()) : (file as NSString).pathExtension
+        if entry.range(of: "\\.app/Contents/", options: .regularExpression) != nil { continue }
+        if ordinaryExtensions.contains(ext) || ordinaryNames.contains(file) { continue }
+        return "possible ROM: contains \(file)"
+    }
+    return nil
+}
+
 struct Survey { var newest: TimeInterval = 0; var blocker: String? }
 
 /// Read-only pass over an item before deciding: newest date and anything that forbids deleting it.
@@ -343,6 +388,9 @@ func survey(_ parent: Int32, _ name: String, _ path: String, _ zone: Zone, _ dev
     }
     if zone == .userContent {
         let ext = (lower as NSString).pathExtension
+        if !isFolder(info), archiveExtensions.contains(ext), let reason = isLink(info) ? nil : romReason(path) {
+            s.blocker = reason; return
+        }
         if isFolder(info) ? gameFolders.contains(lower) : (gameExtensions.contains(ext) || ext.hasPrefix("state")) {
             s.blocker = "looks like ROMs, BIOS or saves (\(name))"; return
         }

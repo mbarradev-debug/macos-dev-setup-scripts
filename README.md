@@ -49,7 +49,7 @@ Mac Nightly Clean runs every day at 00:00 from `launchd`. If the Mac is asleep, 
 | Docker images | Dangling only; named images and volumes are never touched |
 | Caches, logs and saved state of uninstalled apps | Older than 7 days |
 
-ROMs, BIOS, saves, controller mappings, emulator settings, sessions, personal folders, preferences and credentials are on a protected list that always wins. Files it does not recognize are kept and written to the log. ROMs in `.zip` files cannot be told apart from other zips, so move them out of Downloads the same day.
+ROMs, BIOS, saves, controller mappings, emulator settings, sessions, personal folders, preferences and credentials are on a protected list that always wins. Files it does not recognize are kept and written to the log. In Downloads, a `.zip`, `.7z` or `.rar` is deleted only when its name is not a known MAME or FBNeo romset and everything inside is clearly ordinary (documents, images, source code, apps). Any doubt means it is kept and logged.
 
 ```bash
 nightly-clean/install.sh                     # build if needed, install and schedule

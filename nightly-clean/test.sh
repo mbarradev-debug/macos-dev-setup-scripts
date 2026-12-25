@@ -23,7 +23,7 @@ mk()   { local f; for f in "$@"; do mkdir -p "$H/$(dirname "$f")"; echo "data of
 app()  { mkdir -p "$T/Apps/$1.app/Contents"; plutil -create xml1 "$T/Apps/$1.app/Contents/Info.plist"
          plutil -insert CFBundleIdentifier -string "$2" "$T/Apps/$1.app/Contents/Info.plist"; }
 
-swiftc -swift-version 5 -Onone -D TESTING "$HERE/NightlyClean.swift" -o "$T/clean" || exit 1
+swiftc -swift-version 5 -Onone -D TESTING "$HERE/main.swift" "$HERE/Romsets.swift" -o "$T/clean" || exit 1
 mkdir -p "$H/Library/Logs" "$T/tmp" "$T/outside"
 touch "$H/.nightly-clean-test-home"
 export NC_TEST_HOME="$H" NC_TEST_RUNNING="" NC_TEST_DOCKER="$T/docker.sock"
@@ -154,14 +154,35 @@ POST /images/prune?filters={"dangling":["true"]}
 POST /build/prune?all=true&filters={"until":["168h"]}'
 [[ "$LOG" == "$EXPECTED" ]] && ok "only old containers, dangling images and old build cache; never volumes" || bad "unexpected Docker calls"
 
-echo "[5] Log, second run and safety switches"
+echo "[5] Arcade ROMs in Downloads"
+# pack ARCHIVE FILE...: creates an archive in Downloads holding files with those names
+pack() {
+  local out="$H/Downloads/$1" d="$T/pack" f format=zip; shift
+  [[ "$out" != *.7z ]] || format=7zip
+  rm -rf "$d"; mkdir -p "$d"
+  for f in "$@"; do mkdir -p "$d/$(dirname "$f")"; echo "$f" > "$d/$f"; done
+  mkdir -p "$(dirname "$out")"; (cd "$d" && /usr/bin/bsdtar --format "$format" -cf "$out" -- *)
+}
+pack sfiii3.zip readme.txt; pack "SF2 (1).zip" readme.txt; pack kof98.7z readme.txt; pack neogeo.zip notes.txt
+pack unlisted-set.zip u1.bin u2.ic5; pack chips.7z 10.6e 11.7e; pack mygame.zip game.sfc; pack mixed.zip notes.txt prog.key
+pack nested.zip inner.zip; pack bundle/inside.zip a.rom
+echo "not a zip" > "$H/Downloads/broken.zip"
+pack invoices.zip january.pdf "photos/me.jpg" README; pack site.7z index.html app.js; pack tool.zip Tool.app/Contents/MacOS/Tool
+pack folder2/report.zip report.docx; pack "nota.zip" ñandú.txt
+OUT="$(run --run)"; echo "$OUT" | grep Downloads | sed 's/^/      | /'
+for f in sfiii3.zip "SF2 (1).zip" kof98.7z neogeo.zip unlisted-set.zip chips.7z mygame.zip mixed.zip nested.zip bundle/inside.zip broken.zip; do kept "Downloads/$f"; done
+for f in invoices.zip site.7z tool.zip folder2/report.zip nota.zip; do gone "Downloads/$f"; done
+has "$OUT" "sfiii3.zip: known MAME/FBNeo romset"; has "$OUT" "unlisted-set.zip: possible ROM"
+grep -q "unlisted-set.zip: possible ROM" "$H/Library/Logs/mac-nightly-clean.log" && ok "the doubtful zip is in the log" || bad "doubtful zip not logged"
+
+echo "[6] Log, second run and safety switches"
 [[ -s "$H/Library/Logs/mac-nightly-clean.log" ]] && ok "the log was written" || bad "no log"
 G="$(guarded)"; run --run >/dev/null; [[ "$(guarded)" == "$G" ]] && ok "a second run is harmless" || bad "second run"
 "$T/clean" >/dev/null 2>&1; [[ "$(guarded)" == "$G" ]] && ok "without --run nothing is cleaned" || bad "ran without --run"
 (cd "$T" && NC_TEST_HOME="$T/outside" ./clean --run >/dev/null 2>&1) && bad "ran outside the test home" || ok "the test build refuses other folders"
 
 
-echo "[6] Without Full Disk Access"
+echo "[7] Without Full Disk Access"
 mk Downloads/later.txt Library/Caches/Homebrew/again; chmod 000 "$H/.Trash"
 OUT="$(NC_TEST_CLOCK_OFFSET=7200 run --run)"; chmod 700 "$H/.Trash"
 has "$OUT" "no Full Disk Access"; kept "Downloads/later.txt"; gone "Library/Caches/Homebrew/again"
