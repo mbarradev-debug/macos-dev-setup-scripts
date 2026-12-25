@@ -175,14 +175,36 @@ for f in invoices.zip site.7z tool.zip folder2/report.zip nota.zip; do gone "Dow
 has "$OUT" "sfiii3.zip: known MAME/FBNeo romset"; has "$OUT" "unlisted-set.zip: possible ROM"
 grep -q "unlisted-set.zip: possible ROM" "$H/Library/Logs/mac-nightly-clean.log" && ok "the doubtful zip is in the log" || bad "doubtful zip not logged"
 
-echo "[6] Log, second run and safety switches"
+echo "[6] Disc images and console ROMs in Downloads"
+D=(.iso .bin .cue .img .ccd .sub .mdf .mds .chd .pbp .ecm .m3u .cso .sfc .gba .n64 .nds .3ds .rvz .rom)
+for x in "${D[@]}"; do mk "Downloads/loose$x" "Downloads/in$x/nested/game$x" "Downloads/in$x/notes.txt"; done
+mk "Downloads/Crash (USA).bin" "Downloads/Crash (USA).cue" "Downloads/Saturn Game.ISO" "Downloads/old.iso.part" "Downloads/game.7z.001"
+FF7="Downloads/Final Fantasy VII"
+mk "$FF7/Disc 1/ff7-1.bin" "$FF7/Disc 1/ff7-1.cue" "$FF7/Disc 2/ff7-2.bin" "$FF7/Disc 2/ff7-2.cue" "$FF7/Disc 3/ff7-3.bin" \
+   "$FF7/Disc 3/ff7-3.cue" "$FF7/ff7.m3u" "$FF7/cover.jpg" "$FF7/manual.pdf" "$FF7/setup.dmg"
+mk Downloads/App.dmg Downloads/App.pkg Downloads/installers/Other.dmg Downloads/installers/Other.pkg Downloads/notes.md
+head -c 131072 /dev/zero > "$H/Downloads/sonic.md"
+pack disc.zip track.bin track.cue; pack "my dump.zip" "Sonic (USA).md"; pack code.zip README.md index.js
+(cd "$T/pack" && tar -czf "$H/Downloads/code.tar.gz" README.md index.js); echo raw | gzip > "$H/Downloads/game.iso.gz"
+touch -t 202001010000 "$H/Downloads/old.iso.part"
+BEFORE="$(cd "$H/$FF7" && find . -type f -exec shasum {} + | sort)"
+OUT="$(run --run)"; echo "$OUT" | grep Downloads | sed 's/^/      | /'
+for x in "${D[@]}"; do kept "Downloads/loose$x"; kept "Downloads/in$x/nested/game$x"; kept "Downloads/in$x/notes.txt"; done
+for f in "Crash (USA).bin" "Crash (USA).cue" "Saturn Game.ISO" old.iso.part game.7z.001 sonic.md disc.zip "my dump.zip" game.iso.gz; do kept "Downloads/$f"; done
+[[ "$(cd "$H/$FF7" && find . -type f -exec shasum {} + | sort)" == "$BEFORE" ]] && ok "the multi-disc folder is complete and identical" || bad "the multi-disc folder changed"
+for f in App.dmg App.pkg installers notes.md code.zip code.tar.gz; do gone "Downloads/$f"; done
+for f in "Crash (USA).bin" "Crash (USA).cue" "Saturn Game.ISO" "Final Fantasy VII"; do
+  grep -qF "Downloads/$f: looks like ROMs, disc images" "$H/Library/Logs/mac-nightly-clean.log" && ok "in the log: $f" || bad "not in the log: $f"
+done
+
+echo "[7] Log, second run and safety switches"
 [[ -s "$H/Library/Logs/mac-nightly-clean.log" ]] && ok "the log was written" || bad "no log"
 G="$(guarded)"; run --run >/dev/null; [[ "$(guarded)" == "$G" ]] && ok "a second run is harmless" || bad "second run"
 "$T/clean" >/dev/null 2>&1; [[ "$(guarded)" == "$G" ]] && ok "without --run nothing is cleaned" || bad "ran without --run"
 (cd "$T" && NC_TEST_HOME="$T/outside" ./clean --run >/dev/null 2>&1) && bad "ran outside the test home" || ok "the test build refuses other folders"
 
 
-echo "[7] Without Full Disk Access"
+echo "[8] Without Full Disk Access"
 mk Downloads/later.txt Library/Caches/Homebrew/again; chmod 000 "$H/.Trash"
 OUT="$(NC_TEST_CLOCK_OFFSET=7200 run --run)"; chmod 700 "$H/.Trash"
 has "$OUT" "no Full Disk Access"; kept "Downloads/later.txt"; gone "Library/Caches/Homebrew/again"

@@ -68,21 +68,30 @@ let crashExtensions: Set<String> = ["ips", "crash", "diag", "spin", "hang", "pan
 let claudeHistoryFolders = ["todos", "shell-snapshots", "statsig", "debug", "file-history",
                             "session-env", "paste-cache", "telemetry", "plans"]
 
-/// Unambiguous ROM, disc image and save extensions (.zip, .iso and .bin are not).
+/// Disc images, console ROMs and saves: always kept in Downloads, with the whole folder that holds them.
+/// Installers (.dmg, .pkg) are not here on purpose.
 let gameExtensions: Set<String> = [
-    "nes", "fds", "sfc", "smc", "gb", "gbc", "gba", "nds", "n64", "z64", "v64", "smd", "32x", "sms",
-    "gg", "pce", "chd", "cue", "gdi", "cdi", "a26", "a78", "lnx", "ngp", "ngc", "wsc", "rvz", "wbfs",
-    "cso", "pbp", "neo", "srm", "sav", "state", "fs", "eep", "sra",
+    // Disc images (PS1, Saturn, Dreamcast, PS2, PSP, GameCube, Wii...)
+    "iso", "bin", "cue", "img", "ccd", "sub", "mdf", "mds", "chd", "pbp", "ecm", "m3u", "cso", "zso", "ciso", "gdi", "cdi",
+    "nrg", "toc", "gcm", "gcz", "rvz", "wia", "wbfs", "wad", "wud", "wux",
+    // Cartridges
+    "nes", "fds", "unf", "unif", "sfc", "smc", "swc", "gb", "gbc", "gba", "nds", "dsi", "3ds", "cia", "cci", "nsp", "nsz",
+    "xci", "xcz", "n64", "z64", "v64", "ndd", "vb", "smd", "gen", "32x", "sms", "gg", "sg", "pce", "sgx", "a26", "a52", "a78",
+    "j64", "jag", "lnx", "ngp", "ngc", "ws", "wsc", "neo", "rom", "vpk", "d64", "t64", "adf", "dsk",
+    // Saves
+    "srm", "sav", "state", "fs", "eep", "sra", "mcr", "mcd", "gci",
 ]
+/// Mega Drive ROMs may use .md, like Markdown. They are never this small, and notes are rarely this big.
+let megaDriveMinBytes: off_t = 65_536
 /// Archives are deleted only when their content is clearly ordinary (see romReason).
-let archiveExtensions: Set<String> = ["zip", "7z", "rar"]
-/// Extensions that ROM chips do not use. Ambiguous ones (.bin, .rom, .key, .dat, .c, .1a...) are left out.
+let archiveExtensions: Set<String> = ["zip", "7z", "rar", "tar", "tgz", "gz", "tbz", "bz2", "txz", "xz", "zst"]
+/// Extensions that ROM chips do not use. Ambiguous ones (.bin, .rom, .md, .key, .dat, .c, .1a...) are left out.
 let ordinaryExtensions: Set<String> = [
     "txt", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv", "tsv", "rtf", "odt", "ods", "odp", "epub", "pages",
     "numbers", "jpg", "jpeg", "png", "gif", "webp", "heic", "svg", "bmp", "tiff", "ico", "icns", "psd", "ai", "fig", "sketch",
     "mp3", "m4a", "flac", "ogg", "mp4", "mov", "mkv", "avi", "webm", "srt", "vtt", "ttf", "otf", "woff", "woff2",
     "html", "htm", "css", "scss", "sass", "less", "js", "jsx", "mjs", "cjs", "ts", "tsx", "vue", "svelte", "astro", "json",
-    "jsonc", "yml", "yaml", "toml", "xml", "ini", "conf", "lock", "md", "mdx", "sql", "prisma", "graphql", "py", "rb", "go",
+    "jsonc", "yml", "yaml", "toml", "xml", "ini", "conf", "lock", "mdx", "sql", "prisma", "graphql", "py", "rb", "go",
     "java", "kt", "swift", "cpp", "hpp", "rs", "php", "sh", "zsh", "bash", "bat", "ps1", "lua", "vim", "ipynb",
     "gitignore", "gitattributes", "editorconfig", "prettierrc", "eslintrc", "npmrc", "nvmrc", "dockerignore",
     "plist", "strings", "storyboard", "xib", "exe", "msi", "dll", "dmg", "pkg", "ds_store",
@@ -366,6 +375,7 @@ func romReason(_ path: String) -> String? {
         let ext = file.hasPrefix(".") && !file.dropFirst().contains(".") ? String(file.dropFirst()) : (file as NSString).pathExtension
         if entry.range(of: "\\.app/Contents/", options: .regularExpression) != nil { continue }
         if ordinaryExtensions.contains(ext) || ordinaryNames.contains(file) { continue }
+        if ext == "md", ordinaryNames.contains((file as NSString).deletingPathExtension) { continue }
         return "possible ROM: contains \(file)"
     }
     return nil
@@ -387,12 +397,17 @@ func survey(_ parent: Int32, _ name: String, _ path: String, _ zone: Zone, _ dev
         s.blocker = "contains \(name)"; return
     }
     if zone == .userContent {
-        let ext = (lower as NSString).pathExtension
+        var ext = (lower as NSString).pathExtension
+        // An unfinished "game.iso.part" counts as "game.iso"
+        if partialExtensions.contains(ext) { ext = ((lower as NSString).deletingPathExtension as NSString).pathExtension }
         if !isFolder(info), archiveExtensions.contains(ext), let reason = isLink(info) ? nil : romReason(path) {
             s.blocker = reason; return
         }
-        if isFolder(info) ? gameFolders.contains(lower) : (gameExtensions.contains(ext) || ext.hasPrefix("state")) {
-            s.blocker = "looks like ROMs, BIOS or saves (\(name))"; return
+        let isGame = gameExtensions.contains(ext) || ext.hasPrefix("state")
+            || (ext == "md" && info.st_size >= megaDriveMinBytes)
+            || ext.range(of: "^[0-9]{3}$", options: .regularExpression) != nil   // split archive: game.7z.001
+        if isFolder(info) ? gameFolders.contains(lower) : isGame {
+            s.blocker = "looks like ROMs, disc images, BIOS or saves (\(name))"; return
         }
     }
     guard isFolder(info) else { return }
