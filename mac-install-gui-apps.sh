@@ -10,7 +10,7 @@ echo "  - Browsers"
 echo "  - Communication"
 echo "  - Notes / Productivity"
 echo "  - Multimedia / Gaming"
-echo "  - Utilities (Keka, KeyboardCleanTool)"
+echo "  - Utilities (Keka)"
 echo "==========================================="
 
 # --------------------------------------------------
@@ -104,8 +104,7 @@ brew install --cask \
 echo "[+] Installing utilities..."
 
 brew install --cask \
-  keka \
-  keyboardcleantool || true
+  keka || true
 
 # --------------------------------------------------
 # END
