@@ -62,6 +62,10 @@ brew install --cask \
   docker \
   postman || true
 
+# PostgreSQL server for local projects. It is only installed here:
+# open the app and press Initialize to create the database server.
+brew install --cask postgres-app || true
+
 # --------------------------------------------------
 # 3) Browsers
 # --------------------------------------------------
